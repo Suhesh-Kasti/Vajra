@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VAJRA — Mobile App Pentest Workbench</title>
+<style>
+@font-face{font-family:'Outfit';src:url('fonts/Outfit.ttf') format('truetype');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Manrope';src:url('fonts/Manrope.ttf') format('truetype');font-weight:200 800;font-display:swap}
+@font-face{font-family:'Monofur';src:url('fonts/Monofur.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:'Press Start 2P';src:url('fonts/PressStart2P.ttf') format('truetype');font-display:swap}
+
+:root{
+  color-scheme:dark;
+  --surf:#111118;--surf2:#17171f;--surf3:#1d1d27;
+  --fg:#f0f0f8;--muted:#9999a8;
+  --pink:#ff2d95;--blue:#0055ff;--yellow:#ffdd00;--green:#00dd44;--orange:#ff5500;--purple:#8800ff;--cyan:#00e5ff;--red:#ff1144;
+  --font-display:'Outfit',system-ui,sans-serif;
+  --font-sans:'Outfit',system-ui,sans-serif;
+  --font-fancy:'Press Start 2P','Outfit',monospace;
+  --font-mono:'Monofur',ui-monospace,monospace;
+  --line:2px solid var(--fg);
+  --shadow:4px 4px 0 var(--fg);
+  --shadow-sm:2px 2px 0 var(--fg);
+  --tracking-label:.14em;
+}
+
+body.font-manrope{--font-sans:'Manrope',system-ui,sans-serif;--font-display:'Manrope',system-ui,sans-serif}
+body.compact .panel{padding:13px}
+body.compact .app-row{padding:7px 9px}
+body.compact .btn{min-height:36px;padding:8px 10px;font-size:11px}
+body.compact .state{padding:6px 8px}
+body.compact .state-grid,body.compact .toggle-grid{gap:5px}
+body.reduce-motion *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.side-settings{border-top:var(--line);margin-top:auto}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--muted)}
+.setting-row:last-child{border-bottom:0}
+.setting-row .sname{font-family:var(--font-sans);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.setting-row .sdesc{font-family:var(--font-mono);font-size:9px;color:var(--muted);margin-top:2px;line-height:1.4}
+.seg{display:flex;border:1px solid var(--muted);flex:0 0 auto}
+.seg button{border:0;border-right:1px solid var(--muted);background:var(--surf);color:var(--fg);font-family:var(--font-sans);font-weight:800;font-size:9px;letter-spacing:.06em;text-transform:uppercase;padding:7px 9px;cursor:pointer;min-height:32px}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--pink);color:#0a0a0a;border-color:var(--pink)}
+.swatches{display:flex;gap:5px}
+.swatch{width:26px;height:26px;border:2px solid var(--muted);background:var(--c);cursor:pointer}
+.swatch.on{border-color:var(--fg);box-shadow:2px 2px 0 var(--fg)}
+.set-toggle{border:var(--line);background:var(--surf);color:var(--fg);font-family:var(--font-sans);font-weight:800;font-size:10px;text-transform:uppercase;padding:8px 10px;cursor:pointer;box-shadow:var(--shadow-sm);min-height:34px}
+.set-toggle.on{background:var(--green);color:#0a0a0a;border-color:var(--green)}
+.sec-list{font-family:var(--font-sans);font-size:12px;color:var(--muted);line-height:1.7;margin:8px 0 0;padding:0;list-style:none}
+.sec-list li{padding:3px 0}
+.sec-list li:before{content:"> ";color:var(--green);font-family:var(--font-mono);font-weight:700}
+
+body.light{
+  color-scheme:light;
+  --surf:#fafaf5;--surf2:#f2f2ea;--surf3:#e9e9df;
+  --fg:#0a0a0a;--muted:#555;
+}
+*{box-sizing:border-box;border-radius:0!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--surf);color:var(--fg);font-family:var(--font-sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(circle,var(--fg) .5px,transparent .5px);background-size:6px 6px;opacity:.035}
+::selection{background:var(--pink);color:var(--surf)}
+*{scrollbar-width:auto;scrollbar-color:var(--fg) var(--surf)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--surf);border-left:2px solid var(--fg)}
+::-webkit-scrollbar-thumb{background:var(--surf);border:2px solid var(--fg);box-shadow:2px 2px 0 var(--fg);min-height:40px}
+::-webkit-scrollbar-thumb:hover{background:var(--pink)}
+:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+
+/* ── top bar ── */
+.topbar{position:fixed;inset:0 0 auto 0;height:64px;z-index:70;display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--surf);border-bottom:var(--line)}
+.menu-btn{display:none;width:40px;height:40px;border:var(--line);background:var(--surf);color:var(--fg);font-size:18px;cursor:pointer;box-shadow:var(--shadow-sm)}
+.menu-btn:hover{background:var(--fg);color:var(--surf)}
+.brand{font-family:var(--font-fancy);font-size:16px;font-weight:400;letter-spacing:0;text-transform:uppercase;white-space:nowrap;line-height:1.3}
+.brand b{color:var(--pink)}
+.top-sub{font-family:var(--font-sans);font-weight:700;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);border-left:2px solid var(--fg);padding-left:12px;line-height:1.5;display:none}
+.top-chips{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:nowrap;overflow:hidden}
+.chip{font-family:var(--font-sans);font-weight:700;font-size:9px;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--muted);padding:5px 7px;white-space:nowrap;color:var(--muted)}
+.chip.ok{border-color:var(--green);color:var(--green)}
+.chip.bad{border-color:var(--red);color:var(--red)}
+.chip.warn{border-color:var(--yellow);color:var(--yellow)}
+.theme-btn{width:40px;height:40px;border:var(--line);background:var(--surf);color:var(--fg);font-size:16px;cursor:pointer;box-shadow:var(--shadow-sm);flex:0 0 auto}
+.theme-btn:hover{background:var(--yellow);color:#0a0a0a}
+
+/* ── sidebar ── */
+.sidebar{position:fixed;top:64px;left:0;bottom:0;width:232px;z-index:60;background:var(--surf);border-right:var(--line);display:flex;flex-direction:column;transition:transform .22s ease}
+.side-head{font-family:var(--font-sans);font-size:10px;font-weight:700;letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--muted);padding:18px 16px 10px;border-bottom:1px solid var(--muted)}
+.side-head span{color:var(--pink)}
+.side-nav{padding:10px 0;flex:1;overflow:auto}
+.side-link{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;border:0;border-left:4px solid transparent;background:transparent;color:var(--fg);font-family:var(--font-sans);font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;text-align:left}
+.side-link span{color:var(--pink);font-family:var(--font-sans);font-weight:800;font-size:10px;min-width:24px}
+.side-link:hover{background:var(--surf3)}
+.side-link.active{background:var(--pink);color:#0a0a0a;border-left-color:var(--fg)}
+.side-link.active span{color:#0a0a0a}
+.side-foot{padding:14px 16px;border-top:var(--line);font-family:var(--font-sans);font-weight:700;font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);line-height:1.8}
+.side-foot b{color:var(--yellow)}
+.backdrop{display:none;position:fixed;inset:64px 0 0 0;background:rgba(0,0,0,.55);z-index:55}
+
+/* ── main ── */
+.main{margin-left:232px;padding:88px 26px 90px;max-width:1220px}
+.view{display:none;animation:in .2s ease}
+.view.active{display:block}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.page-head{display:flex;align-items:flex-end;gap:16px;margin:0 0 22px}
+.page-head .kicker{font-family:var(--font-sans);font-size:10px;font-weight:700;letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.page-head h1{font-family:var(--font-display);font-size:clamp(24px,6.5vw,42px);font-weight:800;line-height:.95;letter-spacing:-.055em;text-transform:uppercase;margin:0;white-space:nowrap}
+.page-head .rule{flex:1;height:2px;background:var(--fg);margin-bottom:8px;min-width:30px}
+.page-head .rlabel{font-family:var(--font-sans);font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.panel{position:relative;border:var(--line);background:var(--surf2);padding:18px;box-shadow:4px 4px 0 var(--accent,var(--fg));overflow:hidden}
+.panel:before{content:"";position:absolute;left:0;top:0;width:100%;height:3px;background:var(--accent,var(--pink))}
+.panel.pink{--accent:var(--pink)}.panel.cyan{--accent:var(--cyan)}.panel.yellow{--accent:var(--yellow)}.panel.green{--accent:var(--green)}.panel.orange{--accent:var(--orange)}.panel.purple{--accent:var(--purple)}.panel.red{--accent:var(--red)}
+.panel-label{font-family:var(--font-sans);font-size:10px;letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--accent,var(--pink));margin-bottom:12px;font-weight:800}
+.panel h2{font-family:var(--font-display);font-size:18px;font-weight:800;text-transform:uppercase;letter-spacing:-.02em;margin:0 0 10px}
+.note{font-family:var(--font-sans);font-size:12px;color:var(--muted);line-height:1.55;margin:12px 0 0}
+.note b{color:var(--fg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:var(--line);background:var(--surf);color:var(--fg);font-family:var(--font-sans);font-weight:800;text-transform:uppercase;letter-spacing:.03em;font-size:12px;padding:11px 14px;cursor:pointer;box-shadow:var(--shadow);transition:all .16s ease;text-align:center;line-height:1.1;min-height:42px}
+.btn:hover{transform:translate(2px,2px);box-shadow:var(--shadow-sm)}
+.btn:active{transform:translate(4px,4px);box-shadow:none}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:var(--shadow)}
+.btn.pink{background:var(--pink);color:#0a0a0a;border-color:var(--pink)}
+.btn.green{background:var(--green);color:#0a0a0a;border-color:var(--green)}
+.btn.blue{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.yellow{background:var(--yellow);color:#0a0a0a;border-color:var(--yellow)}
+.btn.orange{background:var(--orange);color:#0a0a0a;border-color:var(--orange)}
+.btn.purple{background:var(--purple);color:#fff;border-color:var(--purple)}
+.btn.red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.ghost{background:transparent}
+.btn.wide{width:100%}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn-row .btn{flex:1 1 auto}
+.field{margin-bottom:12px}
+.field label{display:block;font-family:var(--font-sans);font-weight:700;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+input[type=text],input[type=number],input[type=search]{width:100%;border:var(--line);background:var(--surf);color:var(--fg);font-family:var(--font-sans);font-size:14px;padding:10px 12px;outline:none;min-height:44px}
+input::placeholder{color:var(--muted)}
+input:focus{border-color:var(--pink)}
+.field-row{display:grid;grid-template-columns:1fr 116px;gap:9px}
+.state-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:4px 0 12px}
+.state{border:1px solid var(--muted);padding:9px 10px}
+.state span{display:block;font-family:var(--font-sans);font-weight:700;font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.state b{display:block;font-family:var(--font-display);font-size:12px;text-transform:uppercase;margin-top:2px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.state.on{border-color:var(--green)}.state.on b{color:var(--green)}
+.state.off b{color:var(--red)}.state.warn b{color:var(--yellow)}
+.toggle-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.toggle{display:flex;flex-direction:column;align-items:flex-start;gap:3px;border:var(--line);background:var(--surf);color:var(--fg);padding:11px 10px;cursor:pointer;font-family:var(--font-sans);text-align:left;box-shadow:var(--shadow-sm);min-height:64px}
+.toggle:hover{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--fg)}
+.toggle .tname{font-family:var(--font-sans);font-weight:700;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.toggle b{font-family:var(--font-display);font-size:15px;text-transform:uppercase;letter-spacing:-.02em}
+.toggle small{font-size:8px;color:var(--muted)}
+.toggle.on{background:var(--green);color:#0a0a0a;border-color:var(--green)}
+.toggle.on .tname,.toggle.on small{color:rgba(0,0,0,.65)}
+.toggle.warn{background:var(--yellow);color:#0a0a0a;border-color:var(--yellow)}
+.toggle.warn .tname,.toggle.warn small{color:rgba(0,0,0,.65)}
+.hr{height:2px;background:var(--fg);margin:16px 0;border:0}
+.meta-line{font-family:var(--font-sans);font-weight:700;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.meta-line b{color:var(--fg)}
+
+/* targets */
+.toolbar{display:flex;gap:7px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.search-wrap{flex:1;min-width:150px}
+.app-list{border:var(--line);max-height:420px;overflow:auto;background:var(--surf)}
+.app-row{display:flex;gap:10px;align-items:center;padding:10px 11px;border-bottom:1px solid var(--muted);cursor:pointer}
+.app-row:last-child{border-bottom:0}
+.app-row:hover{background:var(--surf3)}
+.app-row.sel{background:rgba(255,45,149,.13);border-left:4px solid var(--pink);padding-left:7px}
+.cbox{width:18px;height:18px;border:2px solid var(--muted);flex:0 0 auto;display:grid;place-items:center;font-family:var(--font-sans);font-size:12px;color:transparent}
+.app-row.sel .cbox{border-color:var(--pink);background:var(--pink);color:#0a0a0a}
+.app-meta{min-width:0;flex:1}
+.app-name{font-family:var(--font-sans);font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-pkg{font-family:var(--font-mono);font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.tag{font-family:var(--font-mono);font-size:8px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--muted);color:var(--muted);padding:2px 4px;flex:0 0 auto}
+.empty{padding:24px 14px;text-align:center;color:var(--muted);font-family:var(--font-sans);font-weight:700;font-size:10px;text-transform:uppercase}
+.selbar{display:flex;align-items:center;gap:10px;border:var(--line);background:var(--surf2);padding:10px 12px;margin-top:10px}
+.selbar .count{font-family:var(--font-display);font-size:22px;color:var(--pink);line-height:1}
+.selbar .what{font-family:var(--font-sans);font-weight:700;font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);flex:1}
+.selbar .btn{padding:8px 10px;font-size:10px;min-height:36px}
+
+/* recon + tools */
+.toolgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:4px}
+.toolgrid .btn{font-size:10px;padding:12px 8px;min-height:52px;box-shadow:var(--shadow-sm)}
+.recon-badge{border:2px solid var(--cyan);padding:10px 12px;margin-bottom:12px;background:rgba(0,229,255,.06)}
+.recon-badge span{font-family:var(--font-sans);font-weight:700;font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:block}
+.recon-badge b{font-family:var(--font-display);font-size:16px;text-transform:uppercase;word-break:break-all}
+
+/* terminal */
+.terminal{border:var(--line);background:#0b0b0f;box-shadow:var(--shadow);overflow:hidden}
+.term-bar{display:flex;align-items:center;gap:8px;background:#14141b;border-bottom:var(--line);padding:9px 11px}
+.dots{display:flex;gap:5px}
+.dots i{width:8px;height:8px;display:block;border-radius:50%}
+.dots i:nth-child(1){background:var(--red)}.dots i:nth-child(2){background:var(--yellow)}.dots i:nth-child(3){background:var(--green)}
+.term-title{font-family:var(--font-mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#c8c8d2;flex:1}
+.term-bar .btn{padding:4px 8px;font-size:9px;min-height:26px;box-shadow:none;border-width:1px}
+#log{height:52vh;min-height:300px;overflow:auto;padding:13px;font-family:var(--font-mono);font-size:12px;line-height:1.65;background:#0b0b0f;color:#c8c8d2}
+#log div{white-space:pre-wrap;word-break:break-word}
+.l-ok{color:#8ff0cc}.l-warn{color:#ffd479}.l-err{color:#ff8fa3}.l-mut{color:#5f6070}.l-def{color:#c8c8d2}.l-pink{color:var(--pink)}.l-cyan{color:var(--cyan)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);opacity:0;background:var(--surf2);border:var(--line);color:var(--fg);padding:10px 14px;font-family:var(--font-sans);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.08em;box-shadow:var(--shadow);transition:all .2s;z-index:100;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.foot-note{margin-top:22px;font-family:var(--font-sans);font-weight:700;font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);line-height:1.8}
+.foot-note b{color:var(--red)}
+
+@media(max-width:900px){
+  .top-sub{display:none}
+  .menu-btn{display:block}
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:none}
+  .backdrop.show{display:block}
+  .main{margin-left:0;padding:80px 14px 70px}
+  .grid2{grid-template-columns:1fr}
+  .grid3,.toolgrid{grid-template-columns:1fr 1fr}
+  .toggle-grid{grid-template-columns:1fr 1fr}
+  .top-chips .chip:nth-child(2){display:none}
+}
+@media(max-width:620px){
+  .top-chips{display:none}
+  .theme-btn{margin-left:auto}
+  .page-head .rlabel{display:none}
+  .brand{font-size:14px}
+  .menu-btn,.theme-btn{width:36px;height:36px}
+  .topbar{gap:10px;padding:0 10px}
+  .page-head{gap:8px}
+  .page-head .rule{min-width:16px}
+}
+@media(max-width:430px){
+  .brand{font-size:13px}
+  .grid3,.toolgrid{grid-template-columns:1fr}
+  .state-grid{grid-template-columns:1fr 1fr}
+  .field-row{grid-template-columns:1fr 104px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+  <div class="brand">VAJRA<b>.</b></div>
+  <div class="top-sub">MOBILE APP<br>PENTEST WORKBENCH</div>
+  <div class="top-chips">
+    <span class="chip" id="chipRoot">ROOT ?</span>
+    <span class="chip" id="chipTermux">TERMUX ?</span>
+    <span class="chip" id="chipBurp">BURP ?</span>
+  </div>
+  <button class="theme-btn" id="themeBtn" aria-label="Toggle theme">◐</button>
+</header>
+
+<aside class="sidebar" id="sidebar">
+  <div class="side-head">VAJRA <span>/</span> v2.0</div>
+  <nav class="side-nav">
+    <button class="side-link active" data-view="intercept"><span>01</span> INTERCEPT</button>
+    <button class="side-link" data-view="targets"><span>02</span> TARGETS</button>
+    <button class="side-link" data-view="bypass"><span>03</span> BYPASS</button>
+    <button class="side-link" data-view="recon"><span>04</span> RECON</button>
+    <button class="side-link" data-view="tools"><span>05</span> TOOLS</button>
+    <button class="side-link" data-view="log"><span>06</span> LOG</button>
+  </nav>
+  <div class="side-settings">
+    <button class="side-link" data-view="settings"><span>07</span> SETTINGS</button>
+  </div>
+  <div class="side-foot">
+    <div><b>AUTHORIZED TESTING ONLY</b></div>
+    <div id="sideState">ROOT — · SEL —</div>
+  </div>
+</aside>
+<div class="backdrop" id="backdrop"></div>
+
+<main class="main">
+  <!-- 01 INTERCEPT -->
+  <section class="view active" id="view-intercept">
+    <div class="page-head">
+      <div><div class="kicker">01 / BURP CONTROL</div><h1>INTERCEPT</h1></div>
+      <div class="rule"></div><div class="rlabel">LIVE TRAFFIC</div>
+    </div>
+    <div class="grid2">
+      <div class="panel pink">
+        <div class="panel-label">TARGET PROXY</div>
+        <div class="field-row">
+          <div class="field"><label for="ip">HOST / IP</label><input id="ip" type="text" inputmode="decimal" spellcheck="false" placeholder="10.19.69.107" autocomplete="off"></div>
+          <div class="field"><label for="port">PORT</label><input id="port" type="number" inputmode="numeric" placeholder="18080" autocomplete="off"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn pink" id="startBtn" type="button">START INTERCEPT</button>
+          <button class="btn ghost" id="burpTestBtn" type="button">TEST BURP</button>
+        </div>
+        <p class="note">Transparent SNI relay + iptables UID redirect. Covers Flutter/Dart apps that ignore Android's proxy. <b>Do not use without authorization.</b></p>
+      </div>
+      <div class="panel cyan">
+        <div class="panel-label">SESSION STATE</div>
+        <div class="state-grid">
+          <div class="state" id="stRoot"><span>ROOT</span><b>—</b></div>
+          <div class="state" id="stTermux"><span>TERMUX</span><b>—</b></div>
+          <div class="state" id="stFrida"><span>FRIDA</span><b>—</b></div>
+          <div class="state" id="stSelinux"><span>SELINUX</span><b>—</b></div>
+          <div class="state" id="stCa"><span>BURP CA</span><b>—</b></div>
+          <div class="state" id="stRelay"><span>RELAY</span><b>—</b></div>
+        </div>
+        <div class="toggle-grid">
+          <button class="toggle" id="tgFrida" type="button"><span class="tname">FRIDA</span><b>—</b><small>tap to toggle</small></button>
+          <button class="toggle" id="tgSelinux" type="button"><span class="tname">SELINUX</span><b>—</b><small>tap to flip</small></button>
+          <button class="toggle" id="tgCa" type="button"><span class="tname">BURP CA</span><b>—</b><small>tap to toggle</small></button>
+        </div>
+      </div>
+    </div>
+    <div class="panel yellow" style="margin-top:14px">
+      <div class="panel-label">OPERATOR NOTES</div>
+      <div class="grid3">
+        <div><div class="meta-line">MODE</div><p class="note">Start creates the CA, relay and iptables rules for the selected apps, then attaches objection or a spawn hook.</p></div>
+        <div><div class="meta-line">CLEANUP</div><p class="note">Stop restores SELinux, removes the Burp CA and clears iptables. Reboot fully resets the CA overlay.</p></div>
+        <div><div class="meta-line">PAUSE</div><p class="note">Toggle Frida off and SELinux to Enforcing when you are not actively testing to save battery.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 TARGETS -->
+  <section class="view" id="view-targets">
+    <div class="page-head">
+      <div><div class="kicker">02 / SCOPE</div><h1>TARGETS</h1></div>
+      <div class="rule"></div><div class="rlabel" id="pkgCount">0 APPS</div>
+    </div>
+    <div class="panel orange">
+      <div class="panel-label">INSTALLED PACKAGES</div>
+      <div class="toolbar">
+        <div class="search-wrap"><input id="search" type="search" placeholder="SEARCH LABEL OR PACKAGE…" autocomplete="off"></div>
+        <button class="btn ghost" id="refreshBtn" type="button">REFRESH</button>
+        <button class="btn ghost" id="systemBtn" type="button">SYSTEM</button>
+      </div>
+      <div class="toolbar">
+        <button class="btn ghost" id="allBtn" type="button">SELECT ALL</button>
+        <button class="btn ghost" id="noneBtn" type="button">CLEAR</button>
+        <span class="meta-line" style="margin-left:auto"><b id="selCount">0</b> SELECTED</span>
+      </div>
+      <div class="app-list" id="appList"><div class="empty">SCANNING PACKAGES…</div></div>
+      <div class="selbar">
+        <div class="count" id="selBig">0</div>
+        <div class="what">apps selected — one relay rule + one hook target</div>
+        <button class="btn green" id="scanBtn" type="button">SCAN</button>
+        <button class="btn purple" id="hookBtn" type="button">ROOT HOOK</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 BYPASS -->
+  <section class="view" id="view-bypass">
+    <div class="page-head">
+      <div><div class="kicker">03 / EVASION</div><h1>BYPASS</h1></div>
+      <div class="rule"></div><div class="rlabel">ROOT · PINNING · TAMPER</div>
+    </div>
+    <div class="grid2">
+      <div class="panel green">
+        <div class="panel-label">UNIVERSAL ROOT EVASION</div>
+        <h2>Frida spawn hook</h2>
+        <p class="note">Hooks RootBeer, common root file paths, <code>Runtime.exec</code>, build tags, SELinux, PackageManager, exit calls and generic Flutter <code>MethodCallHandler</code> jail checks. Native packers or Play Integrity can still defeat it.</p>
+        <div class="btn-row">
+          <button class="btn green" id="hookStartBtn" type="button">START HOOK</button>
+          <button class="btn ghost" id="hookStopBtn" type="button">STOP HOOK</button>
+          <button class="btn ghost" id="rootCheckBtn" type="button">ROOTCHECK</button>
+        </div>
+      </div>
+      <div class="panel orange">
+        <div class="panel-label">SSL / TLS PINNING</div>
+        <h2>Objection + CA</h2>
+        <p class="note">Objection disables Java/OkHttp pinning. System CA covers Dart/BoringSSL. App-specific Dart pinning (like NBL's <code>http_security_pinning</code>) needs the selected app's hook.</p>
+        <div class="btn-row">
+          <button class="btn orange" id="objectionBtn" type="button">ATTACH OBJECTION</button>
+          <button class="btn ghost" id="caToggleBtn2" type="button">CA TOGGLE</button>
+          <button class="btn ghost" id="scanPinsBtn" type="button">SCAN PINS</button>
+        </div>
+      </div>
+      <div class="panel purple">
+        <div class="panel-label">MAGISK / DEVICE HIDING</div>
+        <h2>DenyList</h2>
+        <p class="note">Add the selected package to Magisk DenyList to hide root from Java-level checks. Note: Frida on this device needs SELinux Permissive, which is itself detectable.</p>
+        <div class="btn-row">
+          <button class="btn purple" id="denyAddBtn" type="button">DENYLIST ADD</button>
+          <button class="btn ghost" id="denyRemoveBtn" type="button">DENYLIST REMOVE</button>
+        </div>
+      </div>
+      <div class="panel cyan">
+        <div class="panel-label">APP HOOKS</div>
+        <h2>Target-specific</h2>
+        <p class="note">NBL BankSmart XP is mapped to <code>nbl_bypass.js</code> (RootBeer + Flutter jailbreak + real-chain SPKI pin). Other apps use <code>root_bypass.js</code>.</p>
+        <div class="btn-row">
+          <button class="btn cyan" id="hookStartBtn2" type="button">SPAWN SELECTED</button>
+          <button class="btn ghost" id="appInfoBtn" type="button">APP INFO</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 RECON -->
+  <section class="view" id="view-recon">
+    <div class="page-head">
+      <div><div class="kicker">04 / RECON</div><h1>RECON</h1></div>
+      <div class="rule"></div><div class="rlabel">STATIC ANALYSIS</div>
+    </div>
+    <div class="panel cyan">
+      <div class="panel-label">SELECTED TARGET</div>
+      <div class="recon-badge"><span>PACKAGE</span><b id="reconPkg">—</b></div>
+      <div class="toolgrid">
+        <button class="btn ghost" data-recon="app-info" type="button">APP INFO</button>
+        <button class="btn ghost" data-recon="components" type="button">COMPONENTS</button>
+        <button class="btn ghost" data-recon="permissions" type="button">PERMISSIONS</button>
+        <button class="btn ghost" data-recon="cert" type="button">CERT / SIGNER</button>
+        <button class="btn ghost" data-recon="secrets" type="button">SECRETS</button>
+        <button class="btn ghost" data-recon="strings" type="button">HOSTS / UFIS</button>
+        <button class="btn ghost" data-recon="network" type="button">LIVE SOCKETS</button>
+        <button class="btn ghost" data-recon="logcat" type="button">LOGCAT</button>
+        <button class="btn ghost" data-recon="scan" type="button">PIN / ROOT SCAN</button>
+        <button class="btn ghost" data-recon="rootcheck" type="button">DEVICE ROOT CHECK</button>
+        <button class="btn ghost" data-recon="deeplinks" type="button">DEEP LINKS</button>
+        <button class="btn ghost" data-recon="pull-apk" type="button">PULL APK</button>
+      </div>
+      <p class="note">Output streams to the <b>LOG</b> view. Static actions pull base + split APKs into <code>~/.burp-mitm/recon/</code>.</p>
+    </div>
+  </section>
+
+  <!-- 05 TOOLS -->
+  <section class="view" id="view-tools">
+    <div class="page-head">
+      <div><div class="kicker">05 / UTILITIES</div><h1>TOOLS</h1></div>
+      <div class="rule"></div><div class="rlabel">SYSTEM CONTROL</div>
+    </div>
+    <div class="grid2">
+      <div class="panel yellow">
+        <div class="panel-label">OPERATIONS</div>
+        <div class="toolgrid">
+          <button class="btn ghost" data-tool="doctor" type="button">DOCTOR</button>
+          <button class="btn ghost" data-tool="burp" type="button">BURP TEST</button>
+          <button class="btn ghost" data-tool="frida-toggle" type="button">FRIDA TOGGLE</button>
+          <button class="btn ghost" data-tool="ca-toggle" type="button">CA TOGGLE</button>
+          <button class="btn ghost" data-tool="selinux-toggle" type="button">SELINUX TOGGLE</button>
+          <button class="btn ghost" data-tool="hook-stop" type="button">STOP HOOKS</button>
+          <button class="btn ghost" data-tool="objection-attach" type="button">OBJECTION</button>
+          <button class="btn ghost" data-tool="rootcheck" type="button">ROOTCHECK</button>
+          <button class="btn ghost" data-tool="denylist-status" type="button">DENYLIST STATUS</button>
+          <button class="btn ghost" data-tool="frida-detect" type="button">FRIDA DETECT</button>
+          <button class="btn red" data-tool="stop" type="button">CLEANUP ALL</button>
+        </div>
+      </div>
+      <div class="panel red">
+        <div class="panel-label">DEVICE STATE</div>
+        <div class="state-grid">
+          <div class="state" id="stRoot2"><span>ROOT</span><b>—</b></div>
+          <div class="state" id="stTermux2"><span>TERMUX</span><b>—</b></div>
+          <div class="state" id="stFrida2"><span>FRIDA</span><b>—</b></div>
+          <div class="state" id="stSelinux2"><span>SELINUX</span><b>—</b></div>
+          <div class="state" id="stCa2"><span>BURP CA</span><b>—</b></div>
+          <div class="state" id="stRelay2"><span>RELAY</span><b>—</b></div>
+        </div>
+        <p class="note"><b>Cleanup all</b> kills Frida, relay and hooks, removes iptables + Burp CA and restores SELinux Enforcing.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 LOG -->
+  <section class="view" id="view-log">
+    <div class="page-head">
+      <div><div class="kicker">06 / OUTPUT</div><h1>LOG</h1></div>
+      <div class="rule"></div><div class="rlabel" id="logState">IDLE</div>
+    </div>
+    <div class="terminal">
+      <div class="term-bar">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <div class="term-title">vajra@device — /data/local/tmp</div>
+        <button class="btn ghost" id="clearBtn" type="button">CLEAR</button>
+        <button class="btn ghost" id="copyBtn" type="button">COPY</button>
+      </div>
+      <div id="log"></div>
+    </div>
+  </section>
+
+
+  <section class="view" id="view-settings">
+    <div class="page-head">
+      <div><div class="kicker">07 / CONFIGURATION</div><h1>SETTINGS</h1></div>
+      <div class="rule"></div><div class="rlabel">APPEARANCE · BEHAVIOR</div>
+    </div>
+    <div class="grid2">
+      <div class="panel pink">
+        <div class="panel-label">APPEARANCE</div>
+        <div class="setting-row">
+          <div><div class="sname">Theme</div><div class="sdesc">Dark or light workbench.</div></div>
+          <div class="seg" data-setting="theme"><button data-value="dark">DARK</button><button data-value="light">LIGHT</button></div>
+        </div>
+        <div class="setting-row">
+          <div><div class="sname">UI font</div><div class="sdesc">Outfit is default; Manrope is softer.</div></div>
+          <div class="seg" data-setting="font"><button data-value="outfit">OUTFIT</button><button data-value="manrope">MANROPE</button></div>
+        </div>
+        <div class="setting-row">
+          <div><div class="sname">Accent</div><div class="sdesc">Primary action and active state.</div></div>
+          <div class="swatches" data-setting="accent">
+            <button class="swatch" data-value="#ff2d95" style="--c:#ff2d95" aria-label="Pink"></button>
+            <button class="swatch" data-value="#00e5ff" style="--c:#00e5ff" aria-label="Cyan"></button>
+            <button class="swatch" data-value="#00dd44" style="--c:#00dd44" aria-label="Green"></button>
+            <button class="swatch" data-value="#ffdd00" style="--c:#ffdd00" aria-label="Yellow"></button>
+            <button class="swatch" data-value="#8800ff" style="--c:#8800ff" aria-label="Purple"></button>
+            <button class="swatch" data-value="#ff5500" style="--c:#ff5500" aria-label="Orange"></button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div><div class="sname">Density</div><div class="sdesc">Compact tightens spacing.</div></div>
+          <div class="seg" data-setting="density"><button data-value="comfortable">COMFORT</button><button data-value="compact">COMPACT</button></div>
+        </div>
+        <div class="setting-row">
+          <div><div class="sname">Motion</div><div class="sdesc">Reduce animations for speed.</div></div>
+          <div class="seg" data-setting="motion"><button data-value="full">FULL</button><button data-value="reduced">REDUCED</button></div>
+        </div>
+        <div class="setting-row">
+          <div><div class="sname">UI scale</div><div class="sdesc">Zoom the whole workbench.</div></div>
+          <div class="seg" data-setting="scale"><button data-value="90">90%</button><button data-value="100">100%</button><button data-value="110">110%</button></div>
+        </div>
+      </div>
+      <div class="panel yellow">
+        <div class="panel-label">BEHAVIOR</div>
+        <div class="setting-row">
+          <div><div class="sname">Update toolchain</div><div class="sdesc">Check Frida/objection updates on start.</div></div>
+          <button class="set-toggle" data-flag="updateTools">OFF</button>
+        </div>
+        <div class="setting-row">
+          <div><div class="sname">Block QUIC</div><div class="sdesc">Reject UDP/443 so TLS uses TCP.</div></div>
+          <button class="set-toggle on" data-flag="blockQuic">ON</button>
+        </div>
+        <div class="setting-row">
+          <div><div class="sname">Auto-start apps</div><div class="sdesc">Launch each target before attaching.</div></div>
+          <button class="set-toggle on" data-flag="autoStart">ON</button>
+        </div>
+        <div class="setting-row">
+          <div><div class="sname">Clear log on start</div><div class="sdesc">Start each session with an empty console.</div></div>
+          <button class="set-toggle" data-flag="clearLog">OFF</button>
+        </div>
+        <div class="setting-row">
+          <div><div class="sname">Burp target</div><div class="sdesc">Current session proxy.</div></div>
+          <div class="sdesc">10.19.69.107:18080</div>
+        </div>
+      </div>
+      <div class="panel cyan" style="grid-column:1/-1">
+        <div class="panel-label">SECURITY / ABOUT</div>
+        <div class="grid2">
+          <ul class="sec-list">
+            <li>WebView loads local assets only; external navigation is blocked.</li>
+            <li>App has no INTERNET permission; all network work happens in Termux.</li>
+            <li>Shell actions are allow-listed and package/host arguments are validated.</li>
+            <li>WebView debugging is disabled; file/content cross-access is disabled.</li>
+            <li>Burp CA and iptables rules are removed by Stop &amp; restore.</li>
+            <li>No analytics, no remote fonts, no network telemetry.</li>
+          </ul>
+          <div>
+            <div class="sname">VAJRA 2.0</div>
+            <div class="sdesc" style="margin-bottom:10px">com.schizo.mitm · Android 16 · local-only UI</div>
+            <button class="btn red" id="resetSettings" type="button">RESET SETTINGS</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot-note"><b>AUTHORIZED TARGETS ONLY.</b> Traffic interception is illegal without permission. A reboot fully clears CA overlays and iptables. · VAJRA v2</div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var bridge = window.Schizo || null;
+  var LS = "schizo.v2.";
+  var state = {
+    view: "intercept", packages: [], selected: null, busy: false,
+    root: false, termux: "", selinux: "", frida: false, relay: false, ca: false,
+    showSystem: false, search: ""
+  };
+  state.selected = new Set();
+  var settings = {
+    theme: lsGet("s_theme", "dark"),
+    font: lsGet("s_font", "outfit"),
+    accent: lsGet("s_accent", "#ff2d95"),
+    density: lsGet("s_density", "comfortable"),
+    motion: lsGet("s_motion", "full"),
+    scale: lsGet("s_scale", "100"),
+    updateTools: lsGet("s_updateTools", "0") === "1",
+    blockQuic: lsGet("s_blockQuic", "1") === "1",
+    autoStart: lsGet("s_autoStart", "1") === "1",
+    clearLog: lsGet("s_clearLog", "0") === "1"
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var el = {
+    ip: $("ip"), port: $("port"), search: $("search"), appList: $("appList"),
+    selCount: $("selCount"), selBig: $("selBig"), reconPkg: $("reconPkg"),
+    startBtn: $("startBtn"), burpTestBtn: $("burpTestBtn"), refreshBtn: $("refreshBtn"),
+    systemBtn: $("systemBtn"), allBtn: $("allBtn"), noneBtn: $("noneBtn"),
+    scanBtn: $("scanBtn"), hookBtn: $("hookBtn"), hookStartBtn: $("hookStartBtn"),
+    hookStartBtn2: $("hookStartBtn2"), hookStopBtn: $("hookStopBtn"),
+    objectionBtn: $("objectionBtn"), caToggleBtn2: $("caToggleBtn2"),
+    scanPinsBtn: $("scanPinsBtn"), denyAddBtn: $("denyAddBtn"),
+    denyRemoveBtn: $("denyRemoveBtn"), appInfoBtn: $("appInfoBtn"),
+    rootCheckBtn: $("rootCheckBtn"), log: $("log"), logState: $("logState"),
+    clearBtn: $("clearBtn"), copyBtn: $("copyBtn"), toast: $("toast"),
+    sidebar: $("sidebar"), backdrop: $("backdrop"), menuBtn: $("menuBtn"),
+    chipRoot: $("chipRoot"), chipTermux: $("chipTermux"), chipBurp: $("chipBurp"),
+    themeBtn: $("themeBtn"), sideState: $("sideState"), pkgCount: $("pkgCount")
+  };
+  function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v === null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(LS + k, v); } catch (e) {} }
+  function toast(msg) { el.toast.textContent = msg; el.toast.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { el.toast.classList.remove("show"); }, 2400); }
+  function setText(node, v) { if (node) node.textContent = v; }
+  function chip(node, text, cls) { if (!node) return; node.textContent = text; node.className = "chip " + (cls || ""); }
+
+  function showView(name) {
+    state.view = name;
+    Array.prototype.forEach.call(document.querySelectorAll(".view"), function (v) { v.classList.toggle("active", v.id === "view-" + name); });
+    Array.prototype.forEach.call(document.querySelectorAll(".side-link"), function (b) { b.classList.toggle("active", b.getAttribute("data-view") === name); });
+    el.sidebar.classList.remove("open"); el.backdrop.classList.remove("show");
+    window.scrollTo(0, 0);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".side-link"), function (b) {
+    b.addEventListener("click", function () { showView(b.getAttribute("data-view")); });
+  });
+  el.menuBtn.addEventListener("click", function () { el.sidebar.classList.add("open"); el.backdrop.classList.add("show"); });
+  el.backdrop.addEventListener("click", function () { el.sidebar.classList.remove("open"); el.backdrop.classList.remove("show"); });
+
+  function logLine(text, cls) {
+    var d = document.createElement("div");
+    d.className = "l-" + (cls || "def");
+    d.textContent = text;
+    el.log.appendChild(d);
+    while (el.log.childElementCount > 1200) el.log.removeChild(el.log.firstChild);
+    if (el.log.scrollHeight - el.log.scrollTop - el.log.clientHeight < 120) el.log.scrollTop = el.log.scrollHeight;
+  }
+  function classify(line) {
+    if (line.indexOf("[x]") === 0) return "err";
+    if (line.indexOf("[!]") === 0) return "warn";
+    if (line.indexOf("[*]") === 0) return "ok";
+    if (line.indexOf("---") === 0) return "mut";
+    if (line.indexOf("==") === 0) return "pink";
+    return "def";
+  }
+  window.onLog = function (line) { logLine(line, classify(line)); };
+  window.onDone = function (code) {
+    setBusy(false);
+    logLine("--- exit " + code + " ---", "mut");
+    setTimeout(refreshState, 500);
+  };
+
+  function setBusy(v) {
+    state.busy = v;
+    el.startBtn.disabled = v;
+    el.startBtn.textContent = v ? "WORKING…" : (state.relay ? "STOP & RESTORE" : "START INTERCEPT");
+    el.logState.textContent = v ? "RUNNING" : "IDLE";
+  }
+  function setStateTile(id, text, cls) {
+    var n = $(id); if (!n) return;
+    n.className = "state " + (cls || "");
+    var b = n.querySelector("b"); if (b) b.textContent = text;
+  }
+  function setToggle(node, name, value, on, off, cls) {
+    if (!node) return;
+    node.classList.toggle("on", !!on);
+    node.classList.toggle("warn", !!cls);
+    var b = node.querySelector("b"); if (b) b.textContent = value;
+  }
+
+
+  function updateSettingsUI() {
+    Array.prototype.forEach.call(document.querySelectorAll(".seg[data-setting]"), function (seg) {
+      var key = seg.getAttribute("data-setting");
+      Array.prototype.forEach.call(seg.querySelectorAll("button"), function (b) {
+        b.classList.toggle("on", b.getAttribute("data-value") === String(settings[key]));
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".swatch[data-value]"), function (b) {
+      b.classList.toggle("on", b.getAttribute("data-value").toLowerCase() === String(settings.accent).toLowerCase());
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".set-toggle[data-flag]"), function (b) {
+      var on = !!settings[b.getAttribute("data-flag")];
+      b.classList.toggle("on", on);
+      b.textContent = on ? "ON" : "OFF";
+    });
+  }
+  function applySettings() {
+    document.body.classList.toggle("light", settings.theme === "light");
+    document.body.classList.toggle("font-manrope", settings.font === "manrope");
+    document.body.classList.toggle("compact", settings.density === "compact");
+    document.body.classList.toggle("reduce-motion", settings.motion === "reduced");
+    document.documentElement.style.setProperty("--pink", settings.accent);
+    document.documentElement.style.setProperty("--pink-text", settings.accent);
+    document.body.style.zoom = (parseInt(settings.scale, 10) || 100) / 100;
+    updateSettingsUI();
+    if (bridge && bridge.setSettings) {
+      bridge.setSettings(JSON.stringify({
+        updateTools: settings.updateTools,
+        blockQuic: settings.blockQuic,
+        autoStart: settings.autoStart
+      }));
+    }
+  }
+  function saveSettings() {
+    lsSet("s_theme", settings.theme); lsSet("s_font", settings.font);
+    lsSet("s_accent", settings.accent); lsSet("s_density", settings.density);
+    lsSet("s_motion", settings.motion); lsSet("s_scale", settings.scale);
+    lsSet("s_updateTools", settings.updateTools ? "1" : "0");
+    lsSet("s_blockQuic", settings.blockQuic ? "1" : "0");
+    lsSet("s_autoStart", settings.autoStart ? "1" : "0");
+    lsSet("s_clearLog", settings.clearLog ? "1" : "0");
+    applySettings();
+  }
+
+  function refreshState() {
+    if (!bridge) return;
+    var s = {};
+    try { s = JSON.parse(bridge.deviceState() || "{}"); } catch (e) {}
+    state.selinux = s.selinux || "";
+    state.frida = !!s.frida;
+    state.relay = !!s.relay;
+    state.ca = !!s.ca;
+    var sel = state.selinux || "UNKNOWN";
+    var frida = state.frida ? "RUNNING" : "OFF";
+    var relay = state.relay ? "LIVE" : "OFF";
+    var ca = state.ca ? "INSTALLED" : "MISSING";
+    setStateTile("stFrida", frida, state.frida ? "on" : "off");
+    setStateTile("stSelinux", sel, sel === "Permissive" ? "warn" : "on");
+    setStateTile("stCa", ca, state.ca ? "on" : "off");
+    setStateTile("stRelay", relay, state.relay ? "on" : "off");
+    setStateTile("stFrida2", frida, state.frida ? "on" : "off");
+    setStateTile("stSelinux2", sel, sel === "Permissive" ? "warn" : "on");
+    setStateTile("stCa2", ca, state.ca ? "on" : "off");
+    setStateTile("stRelay2", relay, state.relay ? "on" : "off");
+    setStateTile("stRoot", state.root ? "YES" : "NO", state.root ? "on" : "off");
+    setStateTile("stTermux", state.termux ? "OK" : "MISSING", state.termux ? "on" : "off");
+    setStateTile("stRoot2", state.root ? "YES" : "NO", state.root ? "on" : "off");
+    setStateTile("stTermux2", state.termux ? "OK" : "MISSING", state.termux ? "on" : "off");
+    setToggle($("tgFrida"), "FRIDA", frida, state.frida);
+    setToggle($("tgSelinux"), "SELINUX", sel, sel === "Permissive", null, sel === "Permissive");
+    setToggle($("tgCa"), "BURP CA", ca, state.ca);
+    chip(el.chipRoot, "ROOT " + (state.root ? "OK" : "NO"), state.root ? "ok" : "bad");
+    chip(el.chipTermux, "TERMUX " + (state.termux ? "OK" : "NO"), state.termux ? "ok" : "bad");
+    var bp = el.ip.value.trim() + ":" + el.port.value.trim();
+    chip(el.chipBurp, "BURP " + (bp.length > 2 ? "SET" : "?"), "warn");
+    el.sideState.textContent = "ROOT " + (state.root ? "OK" : "NO") + " · SEL " + sel;
+    el.startBtn.textContent = state.busy ? "WORKING…" : (state.relay ? "STOP & RESTORE" : "START INTERCEPT");
+  }
+
+  function renderApps() {
+    var q = state.search.toLowerCase();
+    var frag = document.createDocumentFragment();
+    var shown = 0;
+    state.packages.forEach(function (app) {
+      if (!state.showSystem && app.system) return;
+      if (q && app.label.toLowerCase().indexOf(q) < 0 && app.pkg.toLowerCase().indexOf(q) < 0) return;
+      shown++;
+      var row = document.createElement("div");
+      row.className = "app-row" + (state.selected.has(app.pkg) ? " sel" : "");
+      var box = document.createElement("div"); box.className = "cbox"; box.textContent = "×";
+      row.appendChild(box);
+      var meta = document.createElement("div"); meta.className = "app-meta";
+      var name = document.createElement("div"); name.className = "app-name"; name.textContent = app.label || app.pkg;
+      var pkg = document.createElement("div"); pkg.className = "app-pkg"; pkg.textContent = app.pkg;
+      meta.appendChild(name); meta.appendChild(pkg); row.appendChild(meta);
+      if (app.system) { var t = document.createElement("span"); t.className = "tag"; t.textContent = "SYS"; row.appendChild(t); }
+      row.addEventListener("click", function () {
+        if (state.selected.has(app.pkg)) state.selected.delete(app.pkg); else state.selected.add(app.pkg);
+        row.classList.toggle("sel");
+        persist(); updateCounts();
+      });
+      frag.appendChild(row);
+    });
+    if (!shown) { var e = document.createElement("div"); e.className = "empty"; e.textContent = "NO MATCHING PACKAGES"; frag.appendChild(e); }
+    el.appList.textContent = ""; el.appList.appendChild(frag);
+    el.pkgCount.textContent = state.packages.length + " APPS";
+    updateCounts();
+  }
+  function firstPkg() { var a = Array.from(state.selected); return a.length ? a[0] : ""; }
+  function selectedCsv() { return Array.from(state.selected).join(","); }
+  function updateCounts() {
+    setText(el.selCount, state.selected.size);
+    setText(el.selBig, state.selected.size);
+    setText(el.reconPkg, firstPkg() || "—");
+  }
+  function persist() { lsSet("selected", JSON.stringify(Array.from(state.selected))); }
+
+  function loadPackages() {
+    if (!bridge) return;
+    try { state.packages = JSON.parse(bridge.listPackages() || "[]"); } catch (e) { state.packages = []; }
+    var installed = {}; state.packages.forEach(function (a) { installed[a.pkg] = true; });
+    Array.from(state.selected).forEach(function (p) { if (!installed[p]) state.selected.delete(p); });
+    el.search.value = state.search;
+    renderApps();
+    logLine("[*] " + state.packages.length + " launchable apps loaded.", "ok");
+  }
+
+  function validateStart() {
+    var ip = el.ip.value.trim(), port = el.port.value.trim();
+    if (!/^[A-Za-z0-9._:-]+$/.test(ip)) { toast("INVALID HOST"); return false; }
+    if (!/^[0-9]{1,5}$/.test(port)) { toast("INVALID PORT"); return false; }
+    if (!state.selected.size) { toast("SELECT AT LEAST ONE APP"); return false; }
+    if (!state.root) { toast("ROOT REQUIRED"); return false; }
+    if (!state.termux) { toast("TERMUX REQUIRED"); return false; }
+    return true;
+  }
+  function runAction(action, opts) {
+    if (!bridge) return;
+    opts = opts || {};
+    if (state.busy) { toast("ACTION ALREADY RUNNING"); return; }
+    if (action === "start" && !validateStart()) return;
+    if (opts.needPkg && !firstPkg()) { toast("SELECT AN APP FIRST"); return; }
+    if (action === "start" && settings.clearLog) el.log.textContent = "";
+    setBusy(true);
+    logLine("[*] " + action, "ok");
+    bridge.runAction(
+      action,
+      (action === "start" && !opts.noHost) ? el.ip.value.trim() : "",
+      (action === "start" && !opts.noHost) ? el.port.value.trim() : "",
+      opts.needPkg || action === "start" || action === "scan" ? selectedCsv() : "",
+      settings.updateTools
+    );
+  }
+  function togglePrimary() {
+    if (state.relay) runAction("stop");
+    else runAction("start");
+  }
+
+  el.startBtn.addEventListener("click", togglePrimary);
+  el.burpTestBtn.addEventListener("click", function () { runAction("burp", { noHost: true }); });
+  el.refreshBtn.addEventListener("click", loadPackages);
+  el.search.addEventListener("input", function () { state.search = el.search.value; renderApps(); });
+  el.systemBtn.addEventListener("click", function () {
+    state.showSystem = !state.showSystem;
+    lsSet("system", state.showSystem ? "1" : "0");
+    renderApps();
+  });
+  el.allBtn.addEventListener("click", function () {
+    var q = state.search.toLowerCase();
+    state.packages.forEach(function (a) {
+      if (!state.showSystem && a.system) return;
+      if (q && a.label.toLowerCase().indexOf(q) < 0 && a.pkg.toLowerCase().indexOf(q) < 0) return;
+      state.selected.add(a.pkg);
+    });
+    persist(); renderApps();
+  });
+  el.noneBtn.addEventListener("click", function () { state.selected.clear(); persist(); renderApps(); });
+  el.scanBtn.addEventListener("click", function () { runAction("scan", { needPkg: true }); });
+  el.hookBtn.addEventListener("click", function () { runAction("hook-start", { needPkg: true }); });
+  el.hookStartBtn.addEventListener("click", function () { runAction("hook-start", { needPkg: true }); });
+  el.hookStartBtn2.addEventListener("click", function () { runAction("hook-start", { needPkg: true }); });
+  el.hookStopBtn.addEventListener("click", function () { runAction("hook-stop", { noHost: true }); });
+  el.objectionBtn.addEventListener("click", function () { runAction("objection-attach", { needPkg: true }); });
+  el.caToggleBtn2.addEventListener("click", function () { runAction("ca-toggle", { noHost: true }); });
+  el.scanPinsBtn.addEventListener("click", function () { runAction("scan", { needPkg: true }); });
+  el.denyAddBtn.addEventListener("click", function () { runAction("denylist-add", { needPkg: true }); });
+  el.denyRemoveBtn.addEventListener("click", function () { runAction("denylist-remove", { needPkg: true }); });
+  el.appInfoBtn.addEventListener("click", function () { runAction("app-info", { needPkg: true }); });
+  el.rootCheckBtn.addEventListener("click", function () { runAction("rootcheck", { noHost: true }); });
+
+  $("tgFrida").addEventListener("click", function () { runAction("frida-toggle", { noHost: true }); });
+  $("tgSelinux").addEventListener("click", function () { runAction("selinux-toggle", { noHost: true }); });
+  $("tgCa").addEventListener("click", function () { runAction("ca-toggle", { noHost: true }); });
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-tool]"), function (b) {
+    b.addEventListener("click", function () {
+      var a = b.getAttribute("data-tool");
+      runAction(a, { noHost: true });
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-recon]"), function (b) {
+    b.addEventListener("click", function () {
+      var a = b.getAttribute("data-recon");
+      if (a !== "rootcheck" && !firstPkg()) { toast("SELECT AN APP FIRST"); return; }
+      runAction(a, { needPkg: a !== "rootcheck" });
+      logLine("[*] recon: " + a, "ok");
+    });
+  });
+
+  el.clearBtn.addEventListener("click", function () { el.log.textContent = ""; });
+  el.copyBtn.addEventListener("click", function () {
+    var text = el.log.textContent || "";
+    try {
+      if (navigator.clipboard) navigator.clipboard.writeText(text);
+      else {
+        var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+      }
+      toast("LOG COPIED");
+    } catch (e) { toast("COPY FAILED"); }
+  });
+  el.themeBtn.addEventListener("click", function () {
+    settings.theme = settings.theme === "light" ? "dark" : "light";
+    saveSettings();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".seg[data-setting] button"), function (b) {
+    b.addEventListener("click", function () {
+      var key = b.parentNode.getAttribute("data-setting");
+      settings[key] = b.getAttribute("data-value");
+      saveSettings();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".swatch[data-value]"), function (b) {
+    b.addEventListener("click", function () { settings.accent = b.getAttribute("data-value"); saveSettings(); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".set-toggle[data-flag]"), function (b) {
+    b.addEventListener("click", function () {
+      var key = b.getAttribute("data-flag");
+      settings[key] = !settings[key];
+      saveSettings();
+    });
+  });
+  var resetBtn = $("resetSettings");
+  if (resetBtn) resetBtn.addEventListener("click", function () {
+    try {
+      for (var i = localStorage.length - 1; i >= 0; i--) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(LS) === 0) localStorage.removeItem(k);
+      }
+    } catch (e) {}
+    location.reload();
+  });
+
+  // init
+  el.ip.value = lsGet("ip", "10.19.69.107");
+  el.port.value = lsGet("port", "18080");
+  el.ip.addEventListener("change", function () { lsSet("ip", el.ip.value.trim()); refreshState(); });
+  el.port.addEventListener("change", function () { lsSet("port", el.port.value.trim()); refreshState(); });
+  state.showSystem = lsGet("system", "0") === "1";
+  state.search = "";
+  try {
+    var saved = JSON.parse(lsGet("selected", "[]"));
+    if (Array.isArray(saved)) saved.forEach(function (p) { state.selected.add(p); });
+  } catch (e) {}
+  applySettings();
+  if (!bridge) { logLine("[x] Native bridge missing", "err"); toast("BRIDGE MISSING"); return; }
+  state.termux = bridge.termuxUid();
+  state.root = bridge.hasRoot();
+  refreshState();
+  loadPackages();
+  logLine("[*] VAJRA mobile app pentest workbench ready.", "pink");
+  logLine("[!] Authorized targets only. Root + Termux required.", "warn");
+})();
+</script>
+</body>
+</html>
