@@ -183,6 +183,31 @@ git push -u origin main
 - Host/port/package arguments are validated; shell actions are allow-listed.
 - Burp CA and iptables rules are removed by Stop & restore.
 
+
+## CI/CD and releases
+
+Every push to `master` runs `.github/workflows/release.yml`:
+
+1. Installs JDK 17 + Android platform 36 + build-tools 36.0.0.
+2. Computes the next semantic version from tags and commits since the last tag.
+3. Builds and signs `build/VAJRA-<tag>.apk` and `build/VAJRA.apk`.
+4. Creates a GitHub Release with the tag, changelog and APK assets.
+
+Version bump rules from commit messages since the previous tag:
+
+- `feat: ...` or `feature:...` -> minor bump
+- `feat!: ...`, `BREAKING CHANGE`, `#major` -> major bump
+- anything else -> patch bump
+- no previous tag -> `v1.0.0`
+
+Release changelog is generated from the commit log between tags and included in
+the release notes + `changelog.md` asset.
+
+Signing uses the repository debug keystore `signing/schizo.keystore` by default
+(passwords `schizo123`, alias `schizo`) so updates install over existing
+builds. For a production key set repository secrets `SIGNING_KEYSTORE_BASE64`,
+`KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`; the workflow prefers those.
+
 ## Notes and limits
 
 - SELinux is set to **Permissive** while Frida is attached. Restore it with

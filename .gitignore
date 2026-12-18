@@ -4,3 +4,4 @@ build/
 *.zip
 *.xz
 *.log
+!signing/schizo.keystore
